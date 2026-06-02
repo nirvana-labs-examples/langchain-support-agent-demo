@@ -1,0 +1,21 @@
+{
+  "platform": "gp3-3k",
+  "benchmark": "retrieval",
+  "dataset": "medium",
+  "queries": 500,
+  "concurrency": 64,
+  "wall_time_s": 2.224,
+  "qps": 224.82,
+  "search_latency_mean_ms": 271.108,
+  "search_latency_p50_ms": 187.193,
+  "search_latency_p95_ms": 871.019,
+  "search_latency_p99_ms": 933.865,
+  "search_latency_min_ms": 32.975,
+  "search_latency_max_ms": 987.537,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "top_k": 5,
+  "on_disk": true,
+  "quantization_int8": true,
+  "inline_storage": true,
+  "timestamp": "2026-06-02T21:52:04.079852+00:00"
+}

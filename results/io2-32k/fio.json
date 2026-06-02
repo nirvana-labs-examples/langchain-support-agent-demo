@@ -1,0 +1,7 @@
+{
+  "platform": "io2-32k",
+  "benchmark": "fio",
+  "iops": 33072,
+  "latency_us": 7739.64,
+  "test": "4k randread, iodepth=64, numjobs=4, 30s, direct=1"
+}

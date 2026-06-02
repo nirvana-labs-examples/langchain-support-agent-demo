@@ -1,0 +1,19 @@
+{
+  "platform": "gp3-3k",
+  "benchmark": "ingest",
+  "dataset": "medium",
+  "chunks": 46255,
+  "qdrant_write_time_s": 15.435,
+  "write_throughput_vec_per_sec": 2996.8,
+  "batch_latency_p50_ms": 161.55,
+  "batch_latency_p95_ms": 232.84,
+  "batch_latency_p99_ms": 263.45,
+  "write_batches": 91,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "vector_dimensions": 384,
+  "embed_time_s": null,
+  "on_disk": true,
+  "quantization_int8": true,
+  "inline_storage": true,
+  "timestamp": "2026-06-02T21:49:21.034671+00:00"
+}
