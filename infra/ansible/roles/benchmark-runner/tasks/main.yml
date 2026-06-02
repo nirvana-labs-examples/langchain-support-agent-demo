@@ -88,12 +88,15 @@
     HF_HUB_DISABLE_XET: "1"
   register: app_ingest_result
 
-- name: Run retrieval benchmark sweep (concurrency 1, 4, 16, 64)
-  # Each iteration drops the OS page cache before running so every run starts
-  # from cold storage and the comparison is fair across concurrency levels.
-  # qdrant_on_disk=true is what makes those reads actually hit the block device.
+- name: Run retrieval benchmark sweep (concurrency 1, 4, 16, 64, 128, 256)
+  # Each iteration restarts Qdrant + drops the OS page cache before running so
+  # every run starts from cold storage and the comparison is fair across
+  # concurrency levels. qdrant_on_disk=true is what makes those reads actually
+  # hit the block device. The 128 and 256 levels exist to find where each
+  # platform saturates — that's where high-IOPS storage like Nirvana ABS
+  # produces its biggest gap over baseline EBS.
   include_tasks: retrieval_sweep.yml
-  loop: "{{ retrieval_concurrency_levels | default([1, 4, 16, 64]) }}"
+  loop: "{{ retrieval_concurrency_levels | default([1, 4, 16, 64, 128, 256]) }}"
   loop_control:
     loop_var: concurrency
 
@@ -112,7 +115,7 @@
     src: /opt/benchmark/retrieval_{{ dataset }}_c{{ item }}.json
     dest: "{{ repo_root_local }}/results/{{ platform_name }}/retrieval_{{ dataset }}_c{{ item }}.json"
     flat: yes
-  loop: "{{ retrieval_concurrency_levels | default([1, 4, 16, 64]) }}"
+  loop: "{{ retrieval_concurrency_levels | default([1, 4, 16, 64, 128, 256]) }}"
 
 - name: Fetch fio.json
   fetch:

@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     # (mmap'd) instead of fully in RAM. Forces searches to hit the storage layer
     # so the retrieval benchmark actually measures disk I/O at any dataset size.
     qdrant_on_disk: bool = Field(default=True)
+    # INT8 scalar quantization shrinks each vector 4× (float32 → int8). Required
+    # for `inline_storage` and reduces page-cache pressure dramatically.
+    qdrant_quantization_int8: bool = Field(default=True)
+    # Co-locate quantized vectors inside the HNSW index file so a single mmap
+    # read serves both the graph edge and the vector for rescoring — kills the
+    # extra random seek that on-disk searches otherwise pay. Requires
+    # `qdrant_quantization_int8=True`.
+    qdrant_inline_storage: bool = Field(default=True)
 
     # Embedding model (HuggingFace, runs locally)
     embedding_model: str = Field(default="BAAI/bge-small-en-v1.5")

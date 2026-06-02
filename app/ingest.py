@@ -14,7 +14,15 @@ from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.schema import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, HnswConfigDiff, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    HnswConfigDiff,
+    PointStruct,
+    ScalarQuantization,
+    ScalarQuantizationConfig,
+    ScalarType,
+    VectorParams,
+)
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 
@@ -116,6 +124,15 @@ def get_qdrant_client() -> QdrantClient:
 def ensure_collection(client: QdrantClient, collection_name: str) -> None:
     existing = [c.name for c in client.get_collections().collections]
     if collection_name not in existing:
+        quantization = None
+        if settings.qdrant_quantization_int8:
+            quantization = ScalarQuantization(
+                scalar=ScalarQuantizationConfig(
+                    type=ScalarType.INT8,
+                    quantile=0.99,
+                    always_ram=False,
+                )
+            )
         _ = client.create_collection(
             collection_name=collection_name,
             vectors_config=VectorParams(
@@ -123,10 +140,21 @@ def ensure_collection(client: QdrantClient, collection_name: str) -> None:
                 distance=Distance.COSINE,
                 on_disk=settings.qdrant_on_disk,
             ),
-            hnsw_config=HnswConfigDiff(on_disk=settings.qdrant_on_disk),
+            hnsw_config=HnswConfigDiff(
+                on_disk=settings.qdrant_on_disk,
+                inline_storage=settings.qdrant_inline_storage,
+            ),
+            quantization_config=quantization,
         )
-        mode = "on-disk" if settings.qdrant_on_disk else "in-memory"
-        console.print(f"  [yellow]Created collection[/yellow] '{collection_name}' ([cyan]{mode}[/cyan])")
+        mode_bits: list[str] = []
+        mode_bits.append("on-disk" if settings.qdrant_on_disk else "in-memory")
+        if settings.qdrant_quantization_int8:
+            mode_bits.append("int8")
+        if settings.qdrant_inline_storage:
+            mode_bits.append("inline-storage")
+        console.print(
+            f"  [yellow]Created collection[/yellow] '{collection_name}' ([cyan]{', '.join(mode_bits)}[/cyan])"
+        )
     else:
         console.print(f"  [blue]Collection[/blue] '{collection_name}' already exists")
 

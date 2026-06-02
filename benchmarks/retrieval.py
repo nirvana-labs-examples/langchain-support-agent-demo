@@ -146,7 +146,7 @@ def measure_latencies(
 
     def run_one(vec: list[float]) -> float:
         t0 = time.perf_counter()
-        _ = client.search(collection_name=collection, query_vector=vec, limit=settings.retriever_top_k)
+        _ = client.query_points(collection_name=collection, query=vec, limit=settings.retriever_top_k)
         return (time.perf_counter() - t0) * 1000
 
     console.print(
@@ -236,6 +236,8 @@ def run_retrieval_benchmark(
             "embedding_model": settings.embedding_model,
             "top_k": settings.retriever_top_k,
             "on_disk": settings.qdrant_on_disk,
+            "quantization_int8": settings.qdrant_quantization_int8,
+            "inline_storage": settings.qdrant_inline_storage,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
         out = Path(json_path)

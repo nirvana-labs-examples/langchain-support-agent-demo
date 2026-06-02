@@ -53,7 +53,7 @@ def get_vector_store() -> QdrantVectorStore:
 def search_by_vector(vec: list[float], k: int) -> list[tuple[Document, float]]:
     """Run a raw Qdrant vector search and return (Document, score) pairs."""
     collection = f"{settings.qdrant_collection_name}_{settings.dataset}"
-    hits = get_qdrant_client().search(collection_name=collection, query_vector=vec, limit=k)
+    hits = get_qdrant_client().query_points(collection_name=collection, query=vec, limit=k).points
     results: list[tuple[Document, float]] = []
     for hit in hits:
         payload: dict[str, object] = hit.payload or {}

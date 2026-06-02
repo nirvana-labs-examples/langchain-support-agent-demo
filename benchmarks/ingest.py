@@ -21,7 +21,15 @@ from pathlib import Path
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, HnswConfigDiff, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    HnswConfigDiff,
+    PointStruct,
+    ScalarQuantization,
+    ScalarQuantizationConfig,
+    ScalarType,
+    VectorParams,
+)
 from rich.console import Console
 from rich.table import Table
 
@@ -98,6 +106,13 @@ def run_ingest_benchmark(json_path: str | None = None, platform: str | None = No
     existing = [c.name for c in client.get_collections().collections]
     if BENCH_COLLECTION in existing:
         _ = client.delete_collection(BENCH_COLLECTION)
+    quantization = None
+    if settings.qdrant_quantization_int8:
+        quantization = ScalarQuantization(
+            scalar=ScalarQuantizationConfig(
+                type=ScalarType.INT8, quantile=0.99, always_ram=False
+            )
+        )
     _ = client.create_collection(
         collection_name=BENCH_COLLECTION,
         vectors_config=VectorParams(
@@ -105,9 +120,18 @@ def run_ingest_benchmark(json_path: str | None = None, platform: str | None = No
             distance=Distance.COSINE,
             on_disk=settings.qdrant_on_disk,
         ),
-        hnsw_config=HnswConfigDiff(on_disk=settings.qdrant_on_disk),
+        hnsw_config=HnswConfigDiff(
+            on_disk=settings.qdrant_on_disk,
+            inline_storage=settings.qdrant_inline_storage,
+        ),
+        quantization_config=quantization,
     )
-    console.print(f"  [dim]Storage mode: {'on-disk (mmap)' if settings.qdrant_on_disk else 'in-memory'}[/dim]")
+    mode_bits = [
+        "on-disk" if settings.qdrant_on_disk else "in-memory",
+        *(["int8"] if settings.qdrant_quantization_int8 else []),
+        *(["inline-storage"] if settings.qdrant_inline_storage else []),
+    ]
+    console.print(f"  [dim]Storage mode: {', '.join(mode_bits)}[/dim]")
 
     # --- Write phase (disk I/O bound) ---
     console.print(f"\nWriting [cyan]{num_chunks}[/cyan] vectors to Qdrant (batch_size={BATCH_SIZE})...")
@@ -162,6 +186,8 @@ def run_ingest_benchmark(json_path: str | None = None, platform: str | None = No
             "vector_dimensions": settings.embedding_dimensions,
             "embed_time_s": round(embed_time, 3) if embed_time is not None else None,
             "on_disk": settings.qdrant_on_disk,
+            "quantization_int8": settings.qdrant_quantization_int8,
+            "inline_storage": settings.qdrant_inline_storage,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
         out = Path(json_path)

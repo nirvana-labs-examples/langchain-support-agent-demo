@@ -20,7 +20,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _RESULTS_DIR = _REPO_ROOT / "results"
 
 _PLATFORM_ORDER = ["gp3-3k", "gp3-16k", "io2-32k", "io2-64k", "nirvana-abs"]
-_CONCURRENCY_LEVELS = [1, 4, 16, 64]
+_CONCURRENCY_LEVELS = [1, 4, 16, 64, 128, 256]
 
 
 def _load(platform_dir: Path, name: str) -> dict[str, object] | None:

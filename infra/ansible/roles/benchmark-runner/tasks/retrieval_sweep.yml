@@ -2,9 +2,24 @@
 # One iteration of the retrieval-concurrency sweep. Called via include_tasks
 # from main.yml with `concurrency` set as the loop_var.
 
+- name: "Restart Qdrant to release mmap'd pages before retrieval c={{ concurrency }}"
+  # Without this, Qdrant's in-process mmap regions keep the on-disk index pages
+  # resident in the OS page cache even after `drop_caches`. Restart forces a
+  # true cold start so each concurrency level starts from the same state.
+  become: false
+  shell: docker compose restart qdrant
+  args:
+    chdir: /opt/benchmark
+
 - name: "Drop OS page cache before retrieval c={{ concurrency }}"
   become: true
   shell: sync && echo 3 > /proc/sys/vm/drop_caches
+
+- name: "Wait for Qdrant REST port to recover"
+  ansible.builtin.wait_for:
+    port: 6333
+    delay: 1
+    timeout: 60
 
 - name: "Retrieval benchmark @ concurrency={{ concurrency }}"
   shell: |
